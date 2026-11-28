@@ -1,0 +1,10 @@
+# Local AI assistant notes
+CLAUDE.md
+.claude/
+
+# Editor and OS clutter
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
