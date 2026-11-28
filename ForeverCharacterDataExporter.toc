@@ -3,6 +3,7 @@
 ## Notes: /chardata - copy your equipped gear, character stats, talents and skills as text for an AI to review. /chardata recipes - your known profession recipes.
 ## Author: Liam
 ## Version: 1.0.0
+## OptionalDeps: Auctionator
 ## SavedVariables: ForeverCharacterDataExporterDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## Category: Equipment
@@ -12,4 +13,5 @@
 Core.lua
 Gather.lua
 Recipes.lua
+Disenchant.lua
 Window.lua

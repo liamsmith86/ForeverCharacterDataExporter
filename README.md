@@ -15,6 +15,10 @@ The game only gives addons your recipe list while that profession's window is op
 
 Professions without a recipe window, such as Skinning and Herbalism, aren't included. Their skill levels are in the `/chardata` export.
 
+## Disenchant breakdown
+
+If you use Auctionator and turn on its "Show estimated disenchant value of items in tooltips" option, hold Shift over an item to see what it disenchants into, for example "80% 1-2 Soul Dust". Auctionator has this built in but doesn't show it on Forever, so this addon adds it. Without Auctionator, this does nothing.
+
 ## Install
 
 Put the `ForeverCharacterDataExporter` folder in `World of Warcraft/_forever_/Interface/AddOns/`, either by cloning this repository there or by downloading and unzipping it. Then restart the game.
