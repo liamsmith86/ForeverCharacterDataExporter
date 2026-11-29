@@ -10,31 +10,45 @@ local WIDTH, HEIGHT = 720, 560
 local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 local RETRY, MAX_TRIES = 0.5, 10 -- items not yet loaded are read again
 
+-- In the order of their tab buttons.
 local MODES = {
-    gear = {
+    {
+        key = "gear",
+        tab = "Gear",
         title = "Character export",
-        hint = "Everything below is selected: press Ctrl+C, then paste it into an AI chat. For your bags and bank too, add PawnForever's /pf export.",
+        hint = "Everything below is selected: press Ctrl+C, then paste it into an AI chat. Add the Inventory export for your bags and bank too.",
         export = function()
             return ns.Export()
         end,
-        other = "recipes",
-        switch = "Show recipes",
     },
-    recipes = {
+    {
+        key = "recipes",
+        tab = "Recipes",
         title = "Recipe export",
         hint = "Your known recipes, recorded each time you open a profession window. Press Ctrl+C and paste it into an AI chat along with the gear export to ask which suit your gear.",
         export = function()
             return ns.ExportRecipes()
         end,
-        other = "gear",
-        switch = "Show gear",
+    },
+    {
+        key = "inventory",
+        tab = "Inventory",
+        title = "Inventory export",
+        hint = "Your bags, and your bank as recorded the last time you opened it. Press Ctrl+C and paste it into an AI chat to ask what to keep, use or sell.",
+        export = function()
+            return ns.ExportInventory()
+        end,
     },
 }
+for _, spec in ipairs(MODES) do
+    MODES[spec.key] = spec
+end
 
 local function Fill(frame, r, g, b, a)
     local texture = frame:CreateTexture(nil, "BACKGROUND")
     texture:SetAllPoints()
     texture:SetColorTexture(r, g, b, a or 1)
+    return texture
 end
 
 local function Label(parent, size, r, g, b)
@@ -48,7 +62,7 @@ end
 local function Button(parent, width, text, onClick)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(width, 24)
-    Fill(button, 0.18, 0.22, 0.3)
+    button.fill = Fill(button, 0.18, 0.22, 0.3)
     local highlight = button:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints()
     highlight:SetColorTexture(1, 1, 1, 0.12)
@@ -140,22 +154,28 @@ function Window:Build()
     end)
     self.box = box
 
-    local selectAll = Button(frame, 120, "Select all", function()
+    local selectAll = Button(frame, 90, "Select all", function()
         box:SetFocus()
         box:HighlightText()
     end)
     selectAll:SetPoint("BOTTOMLEFT", 16, 14)
-    local refresh = Button(frame, 120, "Refresh", function()
+    local refresh = Button(frame, 90, "Refresh", function()
         Window:Refresh()
     end)
     refresh:SetPoint("LEFT", selectAll, "RIGHT", 8, 0)
-    self.switch = Button(frame, 120, "", function()
-        Window:Open(MODES[Window.mode].other)
-    end)
-    self.switch:SetPoint("LEFT", refresh, "RIGHT", 8, 0)
+    local previous = refresh
+    self.tabs = {}
+    for i, spec in ipairs(MODES) do
+        local tab = Button(frame, 80, spec.tab, function()
+            Window:Open(spec.key)
+        end)
+        tab:SetPoint("LEFT", previous, "RIGHT", i == 1 and 16 or 4, 0)
+        self.tabs[spec.key] = tab
+        previous = tab
+    end
 
     self.status = Label(frame, 11, 0.6, 0.6, 0.63)
-    self.status:SetPoint("LEFT", self.switch, "RIGHT", 12, 0)
+    self.status:SetPoint("LEFT", previous, "RIGHT", 12, 0)
     self.status:SetPoint("RIGHT", frame, "RIGHT", -16, 0)
 
     frame:SetScript("OnShow", function()
@@ -166,7 +186,7 @@ end
 
 local tries, retryPending = 0, false
 
--- Writes the export again, repeating shortly while worn items are still
+-- Writes the export again, repeating shortly while items are still
 -- loading. retry: this is one of those repeats.
 function Window:Refresh(retry)
     if not (self.frame and self.frame:IsShown()) then
@@ -198,7 +218,7 @@ function Window:Refresh(retry)
     self.status:SetText(status)
 end
 
--- mode: "gear" or "recipes".
+-- mode: "gear", "recipes" or "inventory".
 function Window:Open(mode)
     if not self.frame then
         self:Build()
@@ -207,7 +227,10 @@ function Window:Open(mode)
     local spec = MODES[self.mode]
     self.title:SetText(spec.title)
     self.hint:SetText(spec.hint)
-    self.switch.label:SetText(spec.switch)
+    for key, tab in pairs(self.tabs) do
+        local active = key == self.mode
+        tab.fill:SetColorTexture(active and 0.25 or 0.18, active and 0.45 or 0.22, active and 0.65 or 0.3)
+    end
     if self.frame:IsShown() then
         self:Refresh()
     else

@@ -69,6 +69,25 @@ function ns.Fmt(value)
     return (("%.2f"):format(value):gsub("0+$", ""):gsub("%.$", ""))
 end
 
+-- "Name-Realm", the key for data saved per character.
+function ns.CharacterKey()
+    local realm = ns.Text(ns.Call(GetNormalizedRealmName)) or ns.Text(ns.Call(GetRealmName)) or "?"
+    return (ns.Text(ns.Call(UnitName, "player")) or "?") .. "-" .. realm
+end
+
+-- ForeverCharacterDataExporterDB[field] as a table (created if missing), or
+-- nil before the saved data has loaded.
+function ns.Saved(field)
+    local db = ForeverCharacterDataExporterDB
+    if type(db) ~= "table" then
+        return nil
+    end
+    if type(db[field]) ~= "table" then
+        db[field] = {}
+    end
+    return db[field]
+end
+
 function ns.Print(text)
     DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffCharacter Data Exporter|r: " .. tostring(text))
 end
@@ -85,13 +104,16 @@ frame:SetScript("OnEvent", function()
     end
 end)
 
-local MODES = { [""] = "gear", gear = "gear", recipes = "recipes", recipe = "recipes" }
+local MODES = {
+    [""] = "gear", gear = "gear", recipes = "recipes", recipe = "recipes",
+    inventory = "inventory", inv = "inventory", bags = "inventory", bank = "inventory",
+}
 
 SLASH_FOREVERCHARACTERDATAEXPORTER1 = "/chardata"
 SlashCmdList.FOREVERCHARACTERDATAEXPORTER = function(msg)
     local mode = MODES[(msg or ""):lower():match("^%s*(.-)%s*$")]
     if not mode then
-        ns.Print("/chardata - gear, stats, talents and skills. /chardata recipes - your known profession recipes.")
+        ns.Print("/chardata - gear, stats, talents and skills. /chardata recipes - your known profession recipes. /chardata inventory - your bags and bank.")
         return
     end
     local ok, err = pcall(ns.Window.Open, ns.Window, mode)

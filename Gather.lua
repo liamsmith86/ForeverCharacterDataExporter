@@ -8,12 +8,13 @@ local Call, Num, Fmt, Plain, Text, StripCodes = ns.Call, ns.Num, ns.Fmt, ns.Plai
 
 local GetItemInfo = C_Item and C_Item.GetItemInfo or _G.GetItemInfo
 local GetDetailedItemLevelInfo = C_Item and C_Item.GetDetailedItemLevelInfo or _G.GetDetailedItemLevelInfo
+local IsEquippableItem = C_Item and C_Item.IsEquippableItem or _G.IsEquippableItem
 
 ------------------------------------------------------------------------
 -- Character
 ------------------------------------------------------------------------
 
-local function Money(copper)
+function ns.Money(copper)
     copper = tonumber(copper) or 0
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
@@ -41,7 +42,7 @@ local function Character(out)
     if guild then
         out[#out + 1] = "Guild: " .. guild
     end
-    out[#out + 1] = "Gold: " .. Money(Num(Call(GetMoney)))
+    out[#out + 1] = "Gold: " .. ns.Money(Num(Call(GetMoney)))
     local zone, sub = Text(Call(GetRealZoneText)), Text(Call(GetSubZoneText))
     if zone then
         out[#out + 1] = "Zone: " .. zone .. (sub and sub ~= zone and (" - " .. sub) or "")
@@ -298,7 +299,7 @@ local QUALITY = { [0] = "Poor", "Common", "Uncommon", "Rare", "Epic", "Legendary
 
 -- Tooltip lines that say nothing about the item's worth.
 local NOISE = { "^soulbound$", "^binds when", "^binds to", "^durability", "^sell price", "^item level", "^unique$",
-    "^<.*>$", "^shift", "^right click", "^account bound" }
+    "^<.*>$", "^shift", "^right click", "^account bound", "^you haven't collected" }
 
 local function IsNoise(text)
     local lower = text:lower()
@@ -310,13 +311,16 @@ local function IsNoise(text)
     return false
 end
 
--- The worn item's tooltip lines after its name, or nil if not loaded yet.
+-- An item's tooltip lines after its name, or nil if not loaded yet.
+-- source names the tooltip call without its Get/Set prefix: ("InventoryItem",
+-- "player", slot) for a worn item, ("Hyperlink", link) for any item link.
 local SCANNER = "ForeverCharacterDataExporterScanTooltip"
 local scanner
-local function TooltipLines(slot)
+function ns.TooltipLines(source, ...)
     local raw = {}
-    if C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
-        local data = Call(C_TooltipInfo.GetInventoryItem, "player", slot)
+    local Get = C_TooltipInfo and C_TooltipInfo["Get" .. source]
+    if Get then
+        local data = Call(Get, ...)
         local lines = type(data) == "table" and Plain(data.lines)
         if type(lines) ~= "table" then
             return nil
@@ -328,7 +332,7 @@ local function TooltipLines(slot)
         scanner = scanner or CreateFrame("GameTooltip", SCANNER, nil, "GameTooltipTemplate")
         scanner:SetOwner(WorldFrame, "ANCHOR_NONE")
         scanner:ClearLines()
-        scanner:SetInventoryItem("player", slot)
+        scanner["Set" .. source](scanner, ...)
         for i = 2, scanner:NumLines() do
             local left, right = _G[SCANNER .. "TextLeft" .. i], _G[SCANNER .. "TextRight" .. i]
             raw[#raw + 1] = { Text(left and left:GetText()), Text(right and right:IsShown() and right:GetText()) }
@@ -350,6 +354,31 @@ local function TooltipLines(slot)
     return out
 end
 
+-- An item link's name (nil while the item is loading), its facts as
+-- { "ilvl 45", "Rare", "item 1234", "enchant 5" } (item level for
+-- equippable items only), and its item type such as "Armor".
+function ns.DescribeItem(link)
+    local name, _, quality, itemLevel, _, itemType = Call(GetItemInfo, link)
+    itemLevel = Call(IsEquippableItem, link) and (Num(Call(GetDetailedItemLevelInfo, link)) or Num(itemLevel)) or nil
+    local facts = {}
+    local function Add(fact)
+        if fact then
+            facts[#facts + 1] = fact
+        end
+    end
+    Add(itemLevel and itemLevel > 0 and ("ilvl " .. itemLevel))
+    Add(QUALITY[Num(quality) or -1])
+    local itemID, enchantID = link:match("item:(%d+):(%d*)")
+    Add(itemID and ("item " .. itemID))
+    Add(enchantID and enchantID ~= "" and enchantID ~= "0" and ("enchant " .. enchantID))
+    return Text(name), facts, Text(itemType)
+end
+
+-- The name shown in a link, for an item that has not loaded yet.
+function ns.LinkName(link)
+    return link:match("|h%[(.-)%]|h") or "?"
+end
+
 -- Returns the number of worn items whose data has not loaded yet.
 local function Gear(out)
     local loading = 0
@@ -361,27 +390,14 @@ local function Gear(out)
                 out[#out + 1] = slotName .. ": (empty)"
             end
         else
-            local name, _, quality, itemLevel = Call(GetItemInfo, link)
-            itemLevel = Num(Call(GetDetailedItemLevelInfo, link)) or Num(itemLevel)
-            local facts = {}
-            local function Add(fact)
-                if fact then
-                    facts[#facts + 1] = fact
-                end
-            end
-            Add(itemLevel and itemLevel > 0 and ("ilvl " .. itemLevel))
-            Add(QUALITY[Num(quality) or -1])
-            local itemID, enchantID = link:match("item:(%d+):(%d*)")
-            Add(itemID and ("item " .. itemID))
-            Add(enchantID and enchantID ~= "" and enchantID ~= "0" and ("enchant " .. enchantID))
+            local name, facts = ns.DescribeItem(link)
             if slot == 0 then
                 local count = Num(Call(GetInventoryItemCount, "player", slot))
-                Add(count and (count .. " in bags"))
+                facts[#facts + 1] = count and (count .. " in bags") or nil
             end
-            out[#out + 1] = ("%s: %s [%s]"):format(slotName, Text(name) or link:match("|h%[(.-)%]|h") or "?",
-                table.concat(facts, ", "))
-            local tooltip = TooltipLines(slot)
-            if not Text(name) then
+            out[#out + 1] = ("%s: %s [%s]"):format(slotName, name or ns.LinkName(link), table.concat(facts, ", "))
+            local tooltip = ns.TooltipLines("InventoryItem", "player", slot)
+            if not name then
                 out[#out + 1] = "    (stats still loading - press Refresh)"
                 loading = loading + 1
             elseif tooltip and #tooltip > 0 then

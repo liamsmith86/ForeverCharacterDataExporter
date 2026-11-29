@@ -6,14 +6,19 @@ A World of Warcraft addon for the **WoW Forever** client. It copies your charact
 
 - `/chardata` shows your character, talents, character sheet stats, equipped gear (with stats and enchants) and skills.
 - `/chardata recipes` shows the recipes you know for each profession, grouped the same way as in the profession window, with what each one does.
+- `/chardata inventory` (or `/chardata bags`, `/chardata bank`) shows what's in your bags and bank, grouped by item type, with what each item does and the stats of any gear.
 
-The text opens already selected, so you just press Ctrl+C to copy it. **Show recipes** and **Show gear** switch between the two exports.
+The text opens already selected, so you just press Ctrl+C to copy it. The **Gear**, **Recipes** and **Inventory** buttons switch between the exports.
 
 ## Recipes
 
 The game only gives addons your recipe list while that profession's window is open. So the addon saves your recipes each time you open a profession window, and `/chardata recipes` shows what it saved. Open the window again after you learn new recipes.
 
 Professions without a recipe window, such as Skinning and Herbalism, aren't included. Their skill levels are in the `/chardata` export.
+
+## Bank
+
+The game only gives addons your bank while it's open. So the addon saves your bank each time you visit it, and `/chardata inventory` shows the last visit along with when it was. Your bags are always read live. If the game has a warband bank shared between characters, that's saved and shown too.
 
 ## Disenchant breakdown
 

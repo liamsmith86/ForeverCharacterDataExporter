@@ -9,19 +9,14 @@ local Call, Num, Plain, Text, StripCodes = ns.Call, ns.Num, ns.Plain, ns.Text, n
 
 local DEBOUNCE, RETRY, MAX_TRIES = 0.2, 1, 5 -- descriptions not yet loaded are read again
 
-local function CharacterKey()
-    local realm = Text(Call(GetNormalizedRealmName)) or Text(Call(GetRealmName)) or "?"
-    return (Text(Call(UnitName, "player")) or "?") .. "-" .. realm
-end
-
 local function Store()
-    if type(ForeverCharacterDataExporterDB) ~= "table" then
+    local all = ns.Saved("recipes")
+    if not all then
         return nil
     end
-    ForeverCharacterDataExporterDB.recipes = type(ForeverCharacterDataExporterDB.recipes) == "table" and ForeverCharacterDataExporterDB.recipes or {}
-    local key = CharacterKey()
-    ForeverCharacterDataExporterDB.recipes[key] = ForeverCharacterDataExporterDB.recipes[key] or {}
-    return ForeverCharacterDataExporterDB.recipes[key]
+    local key = ns.CharacterKey()
+    all[key] = all[key] or {}
+    return all[key]
 end
 
 -- C_TradeSkillUI when your own profession window is open and loaded.
