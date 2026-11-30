@@ -30,7 +30,7 @@ Every export is also saved to `WTF/Account/<account>/SavedVariables/ForeverChara
 
 ## Compatibility
 
-Made for and tested on the WoW Forever client. It isn't made for other versions of WoW.
+Made for and tested on the WoW Forever client.
 
 ## License
 
