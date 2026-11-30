@@ -19,7 +19,7 @@ function ns.Money(copper)
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
--- "Capybara - level 51 Windshaper Skyborne Rogue (Horde)"
+-- "Name - level 60 Night Elf Rogue (Alliance)"
 function ns.Who()
     local name = Text(Call(UnitName, "player")) or "?"
     local level = Num(Call(UnitLevel, "player")) or "?"
