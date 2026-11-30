@@ -1,24 +1,43 @@
 name: Release
 
 # Pushing a version tag (v1.2.0) builds the addon zip and uploads it to
-# CurseForge and a GitHub release. The tag must match ## Version in the .toc.
+# CurseForge and a GitHub release.
 on:
   push:
     tags:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   release:
-    runs-on: ubuntu-latest
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: BigWigsMods/packager@v2
+      - name: Check the tag matches the .toc version and changelog
+        run: |
+          version=$(sed -n 's/^## Version: *//p' ForeverCharacterDataExporter.toc | tr -d '\r')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match ## Version: $version in the .toc"
+            exit 1
+          fi
+          if ! grep -qx "## $version" CHANGELOG.md; then
+            echo "CHANGELOG.md has no '## $version' entry"
+            exit 1
+          fi
+
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
