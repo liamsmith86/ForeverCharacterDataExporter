@@ -2,37 +2,35 @@
 
 <img src="media/logo.png" alt="Forever Character Data Exporter logo" width="128">
 
-A lightweight World of Warcraft addon for the **WoW Forever** client that exports your character as plain text: gear, stats, talents, skills, recipes and inventory. Type a command, press Ctrl+C, and paste it wherever you like.
+A lightweight addon for WoW Forever that exports your character as plain text.
+
+## What it exports
+
+- **Character:** name, level, race, class, talents and character sheet stats
+- **Gear:** equipped items with stats and enchants
+- **Skills:** weapon, armor, profession and secondary skills
+- **Recipes:** your recipes for each profession
+- **Inventory:** everything in your bags and bank
 
 ## Commands
 
-- `/chardata` shows your character, talents, character sheet stats, equipped gear (with stats and enchants) and skills.
-- `/chardata recipes` shows the recipes you know for each profession, grouped the same way as in the profession window, with what each one does.
-- `/chardata inventory` (or `/chardata bags`, `/chardata bank`) shows what's in your bags and bank, grouped by item type, with what each item does and the stats of any gear.
+- `/chardata` shows your character, talents, stats, gear and skills
+- `/chardata recipes` shows your known recipes
+- `/chardata inventory` shows your bags and bank
 
-The text opens already selected, so you just press Ctrl+C to copy it. The **Gear**, **Recipes** and **Inventory** buttons switch between the exports.
-
-## Recipes
-
-The game only gives addons your recipe list while that profession's window is open. So the addon saves your recipes each time you open a profession window, and `/chardata recipes` shows what it saved. Open the window again after you learn new recipes.
-
-Professions without a recipe window, such as Skinning and Herbalism, aren't included. Their skill levels are in the `/chardata` export.
-
-## Bank
-
-The game only gives addons your bank while it's open. So the addon saves your bank each time you visit it, and `/chardata inventory` shows the last visit along with when it was. Your bags are always read live. If the game has a warband bank shared between characters, that's saved and shown too.
+Press Ctrl+C to copy the export to your clipboard. The **Gear**, **Recipes** and **Inventory** buttons at the top of the window switch between exports.
 
 ## Install
 
-Put the `ForeverCharacterDataExporter` folder in `World of Warcraft/_forever_/Interface/AddOns/`, either by cloning this repository there or by downloading and unzipping it. Then restart the game.
+Put the `ForeverCharacterDataExporter` folder in `World of Warcraft/_forever_/Interface/AddOns/` and restart the game.
 
-## Saved data
+## Notes
 
-Every export is also saved to `WTF/Account/<account>/SavedVariables/ForeverCharacterDataExporter.lua` when you log out or `/reload`. If copying from the window doesn't work, you can copy it from that file instead.
+Every export is also saved to `WTF/Account/<account>/SavedVariables/ForeverCharacterDataExporter.lua` when you log out or `/reload`.
 
 ## Compatibility
 
-It is built for and tested on the WoW Forever client (interface 16001). It isn't made for other WoW versions.
+Made for and tested on the WoW Forever client. It isn't made for other versions of WoW.
 
 ## License
 
