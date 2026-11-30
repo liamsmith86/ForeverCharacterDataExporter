@@ -1,0 +1,4 @@
+# Keep repo-only files out of addon zips made with git archive
+.gitignore export-ignore
+.gitattributes export-ignore
+media/ export-ignore

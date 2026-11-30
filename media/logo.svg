@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#1d3550"/>
+      <stop offset="1" stop-color="#0a1322"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6e7c4"/>
+      <stop offset="1" stop-color="#e2c992"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3d27a"/>
+      <stop offset="1" stop-color="#b8862f"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9be3ff"/>
+      <stop offset="1" stop-color="#2fa8e6"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- tile -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#bg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="76" fill="none" stroke="url(#gold)" stroke-width="8" opacity="0.9"/>
+
+  <!-- character sheet -->
+  <g filter="url(#shadow)" transform="rotate(-6 236 270)">
+    <rect x="118" y="104" width="236" height="304" rx="18" fill="url(#paper)" stroke="#8a6326" stroke-width="6"/>
+    <!-- shield emblem -->
+    <path d="M168 146 h56 v34 c0 24 -14 38 -28 46 c-14 -8 -28 -22 -28 -46 z"
+          fill="#2a4a6e" stroke="#8a6326" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="#f3d27a" stroke="#f3d27a" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M196 150 L203 160 V198 H189 V160 Z" stroke-width="2"/>
+      <path d="M180 199 H212" stroke-width="7" fill="none"/>
+      <path d="M196 202 V214" stroke-width="7" fill="none"/>
+    </g>
+    <!-- header lines -->
+    <rect x="242" y="152" width="84" height="14" rx="7" fill="#8a6326"/>
+    <rect x="242" y="180" width="62" height="12" rx="6" fill="#b89150"/>
+    <!-- stat lines -->
+    <g fill="#b89150">
+      <rect x="150" y="250" width="176" height="12" rx="6"/>
+      <rect x="150" y="278" width="140" height="12" rx="6"/>
+      <rect x="150" y="306" width="164" height="12" rx="6"/>
+      <rect x="150" y="334" width="118" height="12" rx="6"/>
+      <rect x="150" y="362" width="150" height="12" rx="6"/>
+    </g>
+  </g>
+
+  <!-- export arrow badge -->
+  <g filter="url(#shadow)">
+    <circle cx="364" cy="362" r="86" fill="#0a1322" stroke="url(#cyan)" stroke-width="10"/>
+    <path d="M318 408 L398 328" stroke="url(#cyan)" stroke-width="22" stroke-linecap="round"/>
+    <path d="M350 322 H404 V376" fill="none" stroke="url(#cyan)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
