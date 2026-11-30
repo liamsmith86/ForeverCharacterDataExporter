@@ -16,7 +16,7 @@ local MODES = {
         key = "gear",
         tab = "Gear",
         title = "Character export",
-        hint = "Everything below is selected: press Ctrl+C, then paste it into an AI chat. Add the Inventory export for your bags and bank too.",
+        hint = "Your character, talents, stats, gear and skills. Everything below is selected: press Ctrl+C to copy it.",
         export = function()
             return ns.Export()
         end,
@@ -25,7 +25,7 @@ local MODES = {
         key = "recipes",
         tab = "Recipes",
         title = "Recipe export",
-        hint = "Your known recipes, recorded each time you open a profession window. Press Ctrl+C and paste it into an AI chat along with the gear export to ask which suit your gear.",
+        hint = "Your known recipes, recorded each time you open a profession window. Press Ctrl+C to copy them.",
         export = function()
             return ns.ExportRecipes()
         end,
@@ -34,7 +34,7 @@ local MODES = {
         key = "inventory",
         tab = "Inventory",
         title = "Inventory export",
-        hint = "Your bags, and your bank as recorded the last time you opened it. Press Ctrl+C and paste it into an AI chat to ask what to keep, use or sell.",
+        hint = "Your bags, and your bank as recorded the last time you opened it. Press Ctrl+C to copy them.",
         export = function()
             return ns.ExportInventory()
         end,

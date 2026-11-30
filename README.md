@@ -2,7 +2,7 @@
 
 <img src="media/logo.png" alt="Forever Character Data Exporter logo" width="128">
 
-A World of Warcraft addon for the **WoW Forever** client. It copies your character out of the game as plain text, so you can paste it into an AI chat and ask things like "what should I upgrade?" or "which enchants suit my gear?"
+A lightweight World of Warcraft addon for the **WoW Forever** client that exports your character as plain text: gear, stats, talents, skills, recipes and inventory. Type a command, press Ctrl+C, and paste it wherever you like.
 
 ## Commands
 
