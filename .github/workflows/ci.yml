@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -15,14 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install LuaJIT
-        run: sudo apt-get install -y --no-install-recommends luajit
+      - name: Install luacheck
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends lua-check
 
-      - name: Check Lua syntax
-        run: |
-          for file in *.lua; do
-            luajit -bl "$file" > /dev/null
-          done
+      - name: Lint Lua
+        run: luacheck --no-color *.lua
 
       - name: Check the .toc file list
         run: |

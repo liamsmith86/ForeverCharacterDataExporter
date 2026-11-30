@@ -82,7 +82,7 @@ local function Talents(out)
         return
     end
 
-    local groups, byGroup, order = {}, {}, {}
+    local groups, order = {}, {}
     for i, display in ipairs(Call(traits.GetGroupDisplayInfoByTreeID, treeID) or {}) do
         local id = Plain(display.groupID)
         groups[id] = { name = Text(display.displayName) or ("Tree " .. i), spent = 0, talents = {} }
@@ -236,7 +236,7 @@ local function Stats(out)
     end
 
     local spellParts, bestCrit = {}, nil
-    for school, name in pairs(SCHOOLS) do
+    for school in pairs(SCHOOLS) do
         local crit = Num(Call(GetSpellCritChance, school))
         if crit and (not bestCrit or crit > bestCrit) then
             bestCrit = crit
