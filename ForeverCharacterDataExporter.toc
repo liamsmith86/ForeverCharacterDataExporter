@@ -2,8 +2,7 @@
 ## Title: |cff66ccffForever|r Character Data Exporter
 ## Notes: /chardata - export your equipped gear, character stats, talents and skills as text. /chardata recipes - your known profession recipes. /chardata inventory - your bags and bank.
 ## Author: Liam
-## Version: 1.1.0
-## OptionalDeps: Auctionator
+## Version: 1.2.0
 ## SavedVariables: ForeverCharacterDataExporterDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## Category: Equipment
@@ -14,5 +13,4 @@ Core.lua
 Gather.lua
 Recipes.lua
 Inventory.lua
-Disenchant.lua
 Window.lua

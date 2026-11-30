@@ -22,10 +22,6 @@ Professions without a recipe window, such as Skinning and Herbalism, aren't incl
 
 The game only gives addons your bank while it's open. So the addon saves your bank each time you visit it, and `/chardata inventory` shows the last visit along with when it was. Your bags are always read live. If the game has a warband bank shared between characters, that's saved and shown too.
 
-## Disenchant breakdown
-
-If you use Auctionator and turn on its "Show estimated disenchant value of items in tooltips" option, hold Shift over an item to see what it disenchants into, for example "75% 1-2 Dream Dust", one line per material. Auctionator has this built in but doesn't show it on Forever, so this addon adds it. Without Auctionator, this does nothing.
-
 ## Install
 
 Put the `ForeverCharacterDataExporter` folder in `World of Warcraft/_forever_/Interface/AddOns/`, either by cloning this repository there or by downloading and unzipping it. Then restart the game.
