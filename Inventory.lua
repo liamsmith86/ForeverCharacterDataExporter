@@ -240,7 +240,7 @@ local function Recorded(get, what)
     return function(out)
         local contents = get()
         if type(contents) ~= "table" or type(contents.items) ~= "table" then
-            out[#out + 1] = ("(%s not recorded yet - open it once, then Refresh. It is remembered after that.)"):format(what)
+            out[#out + 1] = ("(%s not recorded yet - open it once, then Refresh)"):format(what)
             return 0
         end
         out[#out + 1] = ("%s, recorded %s%s"):format(Slots(contents), contents.at or "?",

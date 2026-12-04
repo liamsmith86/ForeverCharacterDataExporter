@@ -113,7 +113,7 @@ SLASH_FOREVERCHARACTERDATAEXPORTER1 = "/chardata"
 SlashCmdList.FOREVERCHARACTERDATAEXPORTER = function(msg)
     local mode = MODES[(msg or ""):lower():match("^%s*(.-)%s*$")]
     if not mode then
-        ns.Print("/chardata - gear, stats, talents and skills. /chardata recipes - your known profession recipes. /chardata inventory - your bags and bank.")
+        ns.Print("/chardata - gear, stats, talents and skills. /chardata recipes - known recipes. /chardata inventory - bags and bank.")
         return
     end
     local ok, err = pcall(ns.Window.Open, ns.Window, mode)

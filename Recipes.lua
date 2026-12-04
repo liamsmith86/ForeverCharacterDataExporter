@@ -139,7 +139,7 @@ local function Known(out)
         names[#names + 1] = name
     end
     if #names == 0 then
-        out[#out + 1] = "(nothing recorded yet - open a profession window once, then Refresh. It is remembered after that.)"
+        out[#out + 1] = "(nothing recorded yet - open a profession window once, then Refresh)"
         return
     end
     table.sort(names)

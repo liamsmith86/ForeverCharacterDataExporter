@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: |cff66ccffForever|r Character Data Exporter
-## Notes: /chardata - export your equipped gear, character stats, talents and skills as text. /chardata recipes - your known profession recipes. /chardata inventory - your bags and bank.
+## Notes: /chardata - gear, stats, talents and skills. /chardata recipes - known recipes. /chardata inventory - bags and bank.
 ## Author: Liam
-## Version: 1.2.0
+## Version: 1.2.1
 ## SavedVariables: ForeverCharacterDataExporterDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## Category: Equipment
