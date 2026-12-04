@@ -2,7 +2,7 @@
 
 <img src="media/logo.png" alt="Forever Character Data Exporter logo" width="128">
 
-A lightweight addon for WoW Forever that exports your character as plain text.
+Exports your WoW Forever character as plain text.
 
 ## What it exports
 
@@ -18,7 +18,7 @@ A lightweight addon for WoW Forever that exports your character as plain text.
 - `/chardata recipes` shows your known recipes
 - `/chardata inventory` shows your bags and bank
 
-Press Ctrl+C to copy the export to your clipboard. The **Gear**, **Recipes** and **Inventory** buttons at the top of the window switch between exports.
+Press Ctrl+C (Cmd+C on a Mac) to copy the export. The **Gear**, **Recipes** and **Inventory** buttons at the bottom of the window switch between exports.
 
 ## Install
 

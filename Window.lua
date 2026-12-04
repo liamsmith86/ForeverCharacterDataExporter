@@ -10,13 +10,16 @@ local WIDTH, HEIGHT = 720, 560
 local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 local RETRY, MAX_TRIES = 0.5, 10 -- items not yet loaded are read again
 
+-- Addons can't use CopyToClipboard.
+local COPY_HINT = ("Press %s to copy."):format(ns.Call(IsMacClient) and "Cmd+C" or "Ctrl+C")
+
 -- In the order of their tab buttons.
 local MODES = {
     {
         key = "gear",
         tab = "Gear",
         title = "Character export",
-        hint = "Your character, talents, stats, gear and skills. Everything below is selected: press Ctrl+C to copy it.",
+        hint = "Character, talents, stats, gear and skills.",
         export = function()
             return ns.Export()
         end,
@@ -25,7 +28,7 @@ local MODES = {
         key = "recipes",
         tab = "Recipes",
         title = "Recipe export",
-        hint = "Your known recipes, recorded each time you open a profession window. Press Ctrl+C to copy them.",
+        hint = "Known recipes.",
         export = function()
             return ns.ExportRecipes()
         end,
@@ -34,7 +37,7 @@ local MODES = {
         key = "inventory",
         tab = "Inventory",
         title = "Inventory export",
-        hint = "Your bags, and your bank as recorded the last time you opened it. Press Ctrl+C to copy them.",
+        hint = "Bags and last recorded bank snapshot.",
         export = function()
             return ns.ExportInventory()
         end,
@@ -124,6 +127,9 @@ function Window:Build()
     box:SetScript("OnEditFocusGained", function(self)
         self:HighlightText()
     end)
+    box:SetScript("OnMouseUp", function(self)
+        self:HighlightText()
+    end)
     -- read only: whatever is typed is put back
     box:SetScript("OnTextChanged", function(self, typed)
         if typed then
@@ -204,7 +210,7 @@ function Window:Refresh(retry)
     self.box:SetFocus()
     self.box:HighlightText()
 
-    local status = ("%d lines, %d characters."):format(select(2, text:gsub("\n", "")) + 1, #text)
+    local status = ("%d lines, %d characters."):format(select(2, text:gsub("\n", "")) + 1, ns.Call(strlenutf8, text) or #text)
     if loading > 0 then
         status = status .. (" %d item%s still loading..."):format(loading, loading == 1 and "" or "s")
         if not retryPending and tries < MAX_TRIES then
@@ -226,7 +232,7 @@ function Window:Open(mode)
     self.mode = MODES[mode] and mode or "gear"
     local spec = MODES[self.mode]
     self.title:SetText(spec.title)
-    self.hint:SetText(spec.hint)
+    self.hint:SetText(spec.hint .. " " .. COPY_HINT)
     for key, tab in pairs(self.tabs) do
         local active = key == self.mode
         tab.fill:SetColorTexture(active and 0.25 or 0.18, active and 0.45 or 0.22, active and 0.65 or 0.3)
