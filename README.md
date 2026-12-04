@@ -4,6 +4,8 @@
 
 Exports your WoW Forever character as plain text.
 
+![The export window](media/screenshot.jpg)
+
 ## What it exports
 
 - **Character:** name, level, race, class, talents and character sheet stats
