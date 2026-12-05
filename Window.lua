@@ -1,126 +1,88 @@
 local _, ns = ...
 
--- The copy window. Built from plain frames and textures (no Blizzard
--- templates), so it does not depend on which templates this client ships.
+-- The copy window, built from the game's own panel templates: a portrait
+-- frame with red buttons and tabs under it, like the character panel.
 
 local Window = {}
 ns.Window = Window
 
-local WIDTH, HEIGHT = 720, 560
-local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+local NAME = "ForeverCharacterDataExporterFrame"
 local RETRY, MAX_TRIES = 0.5, 10 -- items not yet loaded are read again
 
 -- Addons can't use CopyToClipboard.
 local COPY_HINT = ("Press %s to copy."):format(ns.Call(IsMacClient) and "Cmd+C" or "Ctrl+C")
 
--- In the order of their tab buttons.
+-- In the order of their tabs.
 local MODES = {
     {
         key = "gear",
         tab = "Gear",
         title = "Character export",
         hint = "Character, talents, stats, gear and skills.",
-        export = function()
-            return ns.Export()
-        end,
+        export = ns.Export,
     },
     {
         key = "recipes",
         tab = "Recipes",
         title = "Recipe export",
         hint = "Known recipes.",
-        export = function()
-            return ns.ExportRecipes()
-        end,
+        export = ns.ExportRecipes,
     },
     {
         key = "inventory",
         tab = "Inventory",
         title = "Inventory export",
         hint = "Bags and last recorded bank snapshot.",
-        export = function()
-            return ns.ExportInventory()
-        end,
+        export = ns.ExportInventory,
     },
 }
-for _, spec in ipairs(MODES) do
+for i, spec in ipairs(MODES) do
+    spec.id = i
     MODES[spec.key] = spec
 end
 
-local function Fill(frame, r, g, b, a)
-    local texture = frame:CreateTexture(nil, "BACKGROUND")
-    texture:SetAllPoints()
-    texture:SetColorTexture(r, g, b, a or 1)
-    return texture
-end
-
-local function Label(parent, size, r, g, b)
-    local label = parent:CreateFontString(nil, "OVERLAY")
-    label:SetFont(FONT, size, "")
-    label:SetTextColor(r, g, b)
-    label:SetJustifyH("LEFT")
-    return label
-end
-
-local function Button(parent, width, text, onClick)
-    local button = CreateFrame("Button", nil, parent)
-    button:SetSize(width, 24)
-    button.fill = Fill(button, 0.18, 0.22, 0.3)
-    local highlight = button:CreateTexture(nil, "HIGHLIGHT")
-    highlight:SetAllPoints()
-    highlight:SetColorTexture(1, 1, 1, 0.12)
-    local label = Label(button, 12, 0.95, 0.95, 0.95)
-    label:SetPoint("CENTER")
-    label:SetText(text)
-    button.label = label
+local function Button(parent, text, onClick)
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(110, 22)
+    button:SetText(text)
     button:SetScript("OnClick", onClick)
     return button
 end
 
 function Window:Build()
-    local frame = CreateFrame("Frame", "ForeverCharacterDataExporterFrame", UIParent)
-    frame:SetSize(WIDTH, HEIGHT)
+    local frame = CreateFrame("Frame", NAME, UIParent, "ButtonFrameTemplate")
+    frame:Hide()
+    frame:SetSize(720, 560)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
+    frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    Fill(frame, 0.06, 0.06, 0.08, 0.97)
-    tinsert(UISpecialFrames, "ForeverCharacterDataExporterFrame") -- Escape closes it
+    tinsert(UISpecialFrames, NAME) -- Escape closes it
     self.frame = frame
 
-    self.title = Label(frame, 15, 0.4, 0.8, 1)
-    self.title:SetPoint("TOPLEFT", 16, -14)
+    self.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    self.hint:SetPoint("TOPLEFT", 64, -36)
+    self.hint:SetPoint("TOPRIGHT", -16, -36)
+    self.hint:SetJustifyH("LEFT")
 
-    local close = Button(frame, 24, "x", function()
-        frame:Hide()
-    end)
-    close:SetPoint("TOPRIGHT", -10, -10)
-
-    self.hint = Label(frame, 11, 0.7, 0.7, 0.72)
-    self.hint:SetPoint("TOPLEFT", 16, -40)
-    self.hint:SetWidth(WIDTH - 32)
-    self.hint:SetWordWrap(true)
-
-    local holder = CreateFrame("Frame", nil, frame)
-    holder:SetPoint("TOPLEFT", 16, -64)
-    holder:SetPoint("BOTTOMRIGHT", -16, 48)
-    Fill(holder, 0.03, 0.03, 0.04)
-
-    local scroll = CreateFrame("ScrollFrame", nil, holder)
-    scroll:SetPoint("TOPLEFT", 6, -6)
-    scroll:SetPoint("BOTTOMRIGHT", -6, 6)
+    local inset = frame.Inset
+    local scroll = CreateFrame("ScrollFrame", nil, inset, "ScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 8, -8)
+    scroll:SetPoint("BOTTOMRIGHT", -26, 8)
 
     local box = CreateFrame("EditBox", nil, scroll)
     box:SetMultiLine(true)
     box:SetAutoFocus(false)
     box:SetMaxLetters(0)
-    box:SetFont(FONT, 12, "")
-    box:SetTextColor(0.9, 0.9, 0.9)
-    box:SetWidth(WIDTH - 32 - 12)
+    box:SetFontObject(GameFontHighlight)
+    scroll:HookScript("OnSizeChanged", function(_, width)
+        box:SetWidth(width)
+    end)
     box:SetScript("OnEscapePressed", function()
         frame:Hide()
     end)
@@ -148,46 +110,47 @@ function Window:Build()
         end
     end)
     scroll:SetScrollChild(box)
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
-        local range = ns.Num(self:GetVerticalScrollRange()) or 0
-        local at = (ns.Num(self:GetVerticalScroll()) or 0) - delta * 60
-        self:SetVerticalScroll(math.max(0, math.min(range, at)))
-    end)
-    holder:EnableMouse(true)
-    holder:SetScript("OnMouseDown", function()
+    inset:EnableMouse(true)
+    inset:SetScript("OnMouseDown", function()
         box:SetFocus()
     end)
     self.box = box
 
-    local selectAll = Button(frame, 90, "Select all", function()
+    local selectAll = Button(frame, "Select all", function()
         box:SetFocus()
         box:HighlightText()
     end)
-    selectAll:SetPoint("BOTTOMLEFT", 16, 14)
-    local refresh = Button(frame, 90, "Refresh", function()
+    selectAll:SetPoint("BOTTOMLEFT", 4, 4)
+    local refresh = Button(frame, "Refresh", function()
         Window:Refresh()
     end)
-    refresh:SetPoint("LEFT", selectAll, "RIGHT", 8, 0)
-    local previous = refresh
-    self.tabs = {}
-    for i, spec in ipairs(MODES) do
-        local tab = Button(frame, 80, spec.tab, function()
+    refresh:SetPoint("LEFT", selectAll, "RIGHT", 1, 0)
+
+    self.status = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    self.status:SetPoint("TOPLEFT", refresh, "TOPRIGHT", 12, 0)
+    self.status:SetPoint("BOTTOMRIGHT", -14, 4)
+    self.status:SetJustifyH("RIGHT")
+
+    for _, spec in ipairs(MODES) do
+        local tab = CreateFrame("Button", nil, frame, "PanelTabButtonTemplate")
+        tab:SetID(spec.id)
+        tab:SetText(spec.tab)
+        tab:SetScript("OnClick", function()
+            PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             Window:Open(spec.key)
         end)
-        tab:SetPoint("LEFT", previous, "RIGHT", i == 1 and 16 or 4, 0)
-        self.tabs[spec.key] = tab
-        previous = tab
     end
-
-    self.status = Label(frame, 11, 0.6, 0.6, 0.63)
-    self.status:SetPoint("LEFT", previous, "RIGHT", 12, 0)
-    self.status:SetPoint("RIGHT", frame, "RIGHT", -16, 0)
+    frame.Tabs[1]:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 11, 2)
+    PanelTemplates_SetNumTabs(frame, #MODES)
 
     frame:SetScript("OnShow", function()
+        PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN)
+        frame:SetPortraitToUnit("player")
         Window:Refresh()
     end)
-    frame:Hide()
+    frame:SetScript("OnHide", function()
+        PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
+    end)
 end
 
 local tries, retryPending = 0, false
@@ -202,17 +165,25 @@ function Window:Refresh(retry)
         tries = 0
     end
     local text, loading = MODES[self.mode].export()
-    self.text = text
-    if type(ForeverCharacterDataExporterDB) == "table" then
-        ForeverCharacterDataExporterDB.last = text -- on disk after /reload or logout, for when copying from the window fails
+    local changed = text ~= self.text
+    if changed then
+        self.text = text
+        if type(ForeverCharacterDataExporterDB) == "table" then
+            ForeverCharacterDataExporterDB.last = text -- on disk after /reload or logout, for when copying from the window fails
+        end
+        self.box:SetText(text)
     end
-    self.box:SetText(text)
-    self.box:SetFocus()
-    self.box:HighlightText()
+    -- a repeat leaves the focus where it is
+    if not retry then
+        self.box:SetFocus()
+    end
+    if (changed or not retry) and self.box:HasFocus() then
+        self.box:HighlightText()
+    end
 
     local status = ("%d lines, %d characters."):format(select(2, text:gsub("\n", "")) + 1, ns.Call(strlenutf8, text) or #text)
     if loading > 0 then
-        status = status .. (" %d item%s still loading..."):format(loading, loading == 1 and "" or "s")
+        status = status .. (" %s still loading..."):format(ns.Count(loading, "item"))
         if not retryPending and tries < MAX_TRIES then
             tries, retryPending = tries + 1, true
             C_Timer.After(RETRY, function()
@@ -231,12 +202,9 @@ function Window:Open(mode)
     end
     self.mode = MODES[mode] and mode or "gear"
     local spec = MODES[self.mode]
-    self.title:SetText(spec.title)
+    self.frame:SetTitle(spec.title)
     self.hint:SetText(spec.hint .. " " .. COPY_HINT)
-    for key, tab in pairs(self.tabs) do
-        local active = key == self.mode
-        tab.fill:SetColorTexture(active and 0.25 or 0.18, active and 0.45 or 0.22, active and 0.65 or 0.3)
-    end
+    PanelTemplates_SetTab(self.frame, spec.id)
     if self.frame:IsShown() then
         self:Refresh()
     else
