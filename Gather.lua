@@ -6,9 +6,8 @@ local _, ns = ...
 
 local Call, Num, Fmt, Plain, Text, StripCodes = ns.Call, ns.Num, ns.Fmt, ns.Plain, ns.Text, ns.StripCodes
 
-local GetItemInfo = C_Item and C_Item.GetItemInfo or _G.GetItemInfo
-local GetDetailedItemLevelInfo = C_Item and C_Item.GetDetailedItemLevelInfo or _G.GetDetailedItemLevelInfo
-local IsEquippableItem = C_Item and C_Item.IsEquippableItem or _G.IsEquippableItem
+local GetItemInfo, GetDetailedItemLevelInfo, IsEquippableItem =
+    C_Item.GetItemInfo, C_Item.GetDetailedItemLevelInfo, C_Item.IsEquippableItem
 
 ------------------------------------------------------------------------
 -- Character
@@ -66,8 +65,7 @@ local function TalentName(traits, configID, node)
     end
     local name = Text(definition.overrideName)
     if not name and definition.spellID then
-        name = Text(Call(C_Spell and C_Spell.GetSpellName, definition.spellID))
-            or Text(Call(GetSpellInfo, definition.spellID))
+        name = Text(Call(C_Spell.GetSpellName, definition.spellID))
     end
     return name
 end
@@ -201,7 +199,6 @@ local function Stats(out)
     local apBase, apPos, apNeg = Call(UnitAttackPower, "player")
     local minMH, maxMH, minOH, maxOH = Call(UnitDamage, "player")
     local speedMH, speedOH = Call(UnitAttackSpeed, "player")
-    local skillMH, modMH, skillOH, modOH = Call(UnitAttackBothHands, "player")
     local function Damage(lo, hi, speed)
         lo, hi, speed = Num(lo), Num(hi), Num(speed)
         if not (lo and hi and speed and speed > 0) then
@@ -209,20 +206,14 @@ local function Stats(out)
         end
         return ("%d-%d @ %.2fs (%.1f dps)"):format(lo, hi, speed, (lo + hi) / 2 / speed)
     end
-    local function Skill(base, mod)
-        base = Num(base)
-        return base and base > 0 and (base + (Num(mod) or 0)) or nil
-    end
     Line(out, "Melee", {
         { "Attack power", apBase and (Num(apBase) + (Num(apPos) or 0) + (Num(apNeg) or 0)) },
         { "Crit", Pct(Num(Call(GetCritChance))) },
         { "Hit from gear/talents", Pct(Num(Call(GetHitModifier))) },
-        { "Haste", Pct(Num(Call(GetMeleeHaste)) or Num(Call(GetHaste))) },
+        { "Haste", Pct(Num(Call(GetMeleeHaste))) },
         { "Expertise", Num(Call(GetExpertise)) },
         { "Main hand", Damage(minMH, maxMH, speedMH) },
         { "Off hand", Damage(minOH, maxOH, speedOH) },
-        { "Main-hand weapon skill", Skill(skillMH, modMH) },
-        { "Off-hand weapon skill", Num(speedOH) and Skill(skillOH, modOH) or nil },
     })
 
     local speed, rMin, rMax = Call(UnitRangedDamage, "player")
@@ -263,13 +254,14 @@ local function Stats(out)
     spellParts[#spellParts + 1] = { "Healing", Num(Call(GetSpellBonusHealing)) }
     spellParts[#spellParts + 1] = { "Spell crit", Pct(bestCrit) }
     spellParts[#spellParts + 1] = { "Spell hit from gear/talents", Pct(Num(Call(GetSpellHitModifier))) }
-    if Num(Call(UnitPowerMax, "player", 0)) and Num(Call(UnitPowerMax, "player", 0)) > 0 then
+    local mana = Num(Call(UnitPowerMax, "player", 0))
+    if mana and mana > 0 then
         spellParts[#spellParts + 1] = { "Mana regen (mp5) out of / while casting", Num(regenBase)
             and ("%s / %s"):format(Fmt(Num(regenBase) * 5), Fmt((Num(regenCasting) or 0) * 5)) }
     end
     Line(out, "Spell", spellParts)
 
-    local defBase, defMod = Call(UnitDefense, "player")
+    local defBase, defMod = Call(UnitDefenseSkill, "player")
     Line(out, "Defense", {
         { "Defense", Num(defBase) and (Num(defBase) + (Num(defMod) or 0)) },
         { "Dodge", Pct(Num(Call(GetDodgeChance))) },
@@ -311,37 +303,19 @@ local function IsNoise(text)
     return false
 end
 
--- An item's tooltip lines after its name, or nil if not loaded yet.
--- source names the tooltip call without its Get/Set prefix: ("InventoryItem",
--- "player", slot) for a worn item, ("Hyperlink", link) for any item link.
-local SCANNER = "ForeverCharacterDataExporterScanTooltip"
-local scanner
-function ns.TooltipLines(source, ...)
-    local raw = {}
-    local Get = C_TooltipInfo and C_TooltipInfo["Get" .. source]
-    if Get then
-        local data = Call(Get, ...)
-        local lines = type(data) == "table" and Plain(data.lines)
-        if type(lines) ~= "table" then
-            return nil
-        end
-        for i = 2, #lines do
-            raw[#raw + 1] = { Text(lines[i].leftText), Text(lines[i].rightText) }
-        end
-    else
-        scanner = scanner or CreateFrame("GameTooltip", SCANNER, nil, "GameTooltipTemplate")
-        scanner:SetOwner(WorldFrame, "ANCHOR_NONE")
-        scanner:ClearLines()
-        scanner["Set" .. source](scanner, ...)
-        for i = 2, scanner:NumLines() do
-            local left, right = _G[SCANNER .. "TextLeft" .. i], _G[SCANNER .. "TextRight" .. i]
-            raw[#raw + 1] = { Text(left and left:GetText()), Text(right and right:IsShown() and right:GetText()) }
-        end
+-- An item's tooltip lines after its name, or nil if not loaded yet. get is
+-- a C_TooltipInfo getter, called with the rest of the arguments.
+function ns.TooltipLines(get, ...)
+    local data = Call(get, ...)
+    local lines = type(data) == "table" and Plain(data.lines)
+    if type(lines) ~= "table" then
+        return nil
     end
     local out = {}
     local skipNext = false
-    for _, pair in ipairs(raw) do
-        local left, right = pair[1] and StripCodes(pair[1]) or "", pair[2] and StripCodes(pair[2]) or ""
+    for i = 2, #lines do
+        local left, right = Text(lines[i].leftText), Text(lines[i].rightText)
+        left, right = left and StripCodes(left) or "", right and StripCodes(right) or ""
         local text = right ~= "" and (left ~= "" and (left .. " / " .. right) or right) or left
         if text:find("^Transmogrified to") then
             skipNext = true -- the next line is the appearance's name
@@ -396,12 +370,14 @@ local function Gear(out)
                 facts[#facts + 1] = count and (count .. " in bags") or nil
             end
             out[#out + 1] = ("%s: %s [%s]"):format(slotName, name or ns.LinkName(link), table.concat(facts, ", "))
-            local tooltip = ns.TooltipLines("InventoryItem", "player", slot)
-            if not name then
+            if name then
+                local tooltip = ns.TooltipLines(C_TooltipInfo.GetInventoryItem, "player", slot)
+                if tooltip and #tooltip > 0 then
+                    out[#out + 1] = "    " .. table.concat(tooltip, " | ")
+                end
+            else
                 out[#out + 1] = "    (stats still loading - press Refresh)"
                 loading = loading + 1
-            elseif tooltip and #tooltip > 0 then
-                out[#out + 1] = "    " .. table.concat(tooltip, " | ")
             end
         end
     end
@@ -414,46 +390,41 @@ end
 
 local SKIP_HEADERS = { Languages = true, ["Armor Proficiencies"] = true, ["Class Skills"] = true }
 
+-- Collapsed headers are opened while reading and closed again after.
 local function Skills(out)
-    local SkillInfo = C_SkillInfo and C_SkillInfo.GetSkillLineInfo or _G.GetSkillLineInfo
-    local NumSkills = C_SkillInfo and C_SkillInfo.GetNumSkillLines or _G.GetNumSkillLines
-    local count = Num(Call(NumSkills))
-    if count and count > 0 then
-        Call(_G.ExpandSkillHeader, 0) -- collapsed headers hide their skills
-        count = Num(Call(NumSkills)) or count
-        local header, list, seen = nil, {}, {}
-        local function Flush()
-            if header and #list > 0 and not SKIP_HEADERS[header] then
-                out[#out + 1] = header .. ": " .. table.concat(list, ", ")
-            end
-            list = {}
+    local skills, first = C_SkillInfo, #out
+    local header, list, seen, opened = nil, {}, {}, {}
+    local function Flush()
+        if header and #list > 0 and not SKIP_HEADERS[header] then
+            out[#out + 1] = header .. ": " .. table.concat(list, ", ")
         end
-        for i = 1, count do
-            local name, isHeader, _, rank, _, _, maxRank = Call(SkillInfo, i)
-            if type(name) == "table" then
-                name, isHeader, rank, maxRank = name.name, name.isHeader, name.rank, name.maxRank
-            end
-            name, rank, maxRank = Text(name), Num(rank), Num(maxRank)
-            if isHeader then
-                Flush()
-                header = name
-            elseif name and not seen[name] then -- Forever lists professions twice
-                seen[name] = true
-                list[#list + 1] = maxRank and maxRank > 1 and ("%s %d/%d"):format(name, rank or 0, maxRank) or name
-            end
-        end
-        Flush()
-        return
+        list = {}
     end
-    -- Clients with the newer profession API.
-    local list = {}
-    for _, index in pairs({ Call(GetProfessions) }) do
-        local name, _, rank, maxRank = Call(GetProfessionInfo, index)
-        if Text(name) then
-            list[#list + 1] = ("%s %s/%s"):format(name, Fmt(rank), Fmt(maxRank))
+    local i = 1
+    while i <= (Num(Call(skills.GetNumSkillLines)) or 0) do
+        local info = Call(skills.GetSkillLineInfo, i)
+        local name = type(info) == "table" and Text(info.name)
+        if name and Plain(info.isHeader) then
+            if Plain(info.isCollapsed) then
+                Call(skills.ExpandSkillHeader, i)
+                opened[#opened + 1] = i
+            end
+            Flush()
+            header = name
+        elseif name and not seen[name] then -- Forever lists professions twice
+            seen[name] = true
+            local rank, maxRank = Num(info.rank), Num(info.maxRank)
+            list[#list + 1] = maxRank and maxRank > 1 and ("%s %d/%d"):format(name, rank or 0, maxRank) or name
         end
+        i = i + 1
     end
-    out[#out + 1] = #list > 0 and ("Professions: " .. table.concat(list, ", ")) or "(skills not readable)"
+    Flush()
+    for k = #opened, 1, -1 do
+        Call(skills.CollapseSkillHeader, opened[k])
+    end
+    if #out == first then
+        out[#out + 1] = "(skills not readable)"
+    end
 end
 
 ------------------------------------------------------------------------

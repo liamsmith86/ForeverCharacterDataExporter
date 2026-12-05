@@ -10,7 +10,7 @@ Exports your WoW Forever character as plain text.
 
 - **Character:** name, level, race, class, talents and character sheet stats
 - **Gear:** equipped items with stats and enchants
-- **Skills:** weapon, armor, profession and secondary skills
+- **Skills:** weapon, profession and secondary skills
 - **Recipes:** your recipes for each profession
 - **Inventory:** everything in your bags and bank
 
@@ -20,7 +20,7 @@ Exports your WoW Forever character as plain text.
 - `/chardata recipes` shows your known recipes
 - `/chardata inventory` shows your bags and bank
 
-Press Ctrl+C (Cmd+C on a Mac) to copy the export. The **Gear**, **Recipes** and **Inventory** buttons at the bottom of the window switch between exports.
+Press Ctrl+C (Cmd+C on a Mac) to copy the export. The **Gear**, **Recipes** and **Inventory** tabs switch between exports.
 
 ## Install
 
@@ -28,7 +28,7 @@ Put the `ForeverCharacterDataExporter` folder in `World of Warcraft/_forever_/In
 
 ## Notes
 
-Every export is also saved to `WTF/Account/<account>/SavedVariables/ForeverCharacterDataExporter.lua` when you log out or `/reload`.
+The last export is also saved to `WTF/Account/<account>/SavedVariables/ForeverCharacterDataExporter.lua` when you log out or `/reload`.
 
 ## Compatibility
 

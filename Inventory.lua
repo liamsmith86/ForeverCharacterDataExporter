@@ -8,55 +8,16 @@ local _, ns = ...
 
 local Call, Num, Plain, Text = ns.Call, ns.Num, ns.Plain, ns.Text
 
-local Container = C_Container or {}
 local DEBOUNCE = 0.3 -- bank slots change in bursts
 
-------------------------------------------------------------------------
--- Containers
-------------------------------------------------------------------------
-
--- Every container as { id, where }, where is "bags", "bank" or "warband".
--- Clients number them differently, so they are taken from Enum.BagIndex
--- when it names them, and from the Classic numbering otherwise: the bags
--- from 0, the bank's own slots (-1), then the bank bags after the last bag.
-local function Containers()
-    local list, seen, banks = {}, {}, 0
-    local function Add(id, where)
-        id = tonumber(id)
-        if id and not seen[id] then
-            seen[id] = true
-            list[#list + 1] = { id = id, where = where }
-            banks = banks + (where == "bank" and 1 or 0)
-        end
-    end
-    local lastBag = NUM_BAG_SLOTS or 4
-    for bag = 0, lastBag do
-        Add(bag, "bags")
-    end
-    Add(_G.BANK_CONTAINER or -1, "bank")
-    local index = Enum and Enum.BagIndex
-    for name, id in pairs(type(index) == "table" and index or {}) do
-        local lower = type(name) == "string" and name:lower() or ""
-        if lower == "reagentbag" or lower == "keyring" then
-            Add(id, "bags")
-        elseif lower == "bankbag" then
-            -- holds the bank's bags themselves, not their contents
-        elseif lower:find("^bank") or lower:find("^reagentbank") or lower:find("^characterbanktab") then
-            Add(id, "bank")
-        elseif lower:find("^accountbanktab") then
-            Add(id, "warband")
-        end
-    end
-    if banks == 1 then
-        for id = lastBag + 1, lastBag + (_G.NUM_BANKBAGSLOTS or 6) do
-            Add(id, "bank")
-        end
-    end
-    table.sort(list, function(a, b)
-        return a.id < b.id
-    end)
-    return list
-end
+-- First and last container ID of each place. The keyring's items are listed
+-- with the bags, but its slots are not counted as bag space.
+local BagIndex = Enum.BagIndex
+local CONTAINERS = {
+    bags = { BagIndex.Keyring, BagIndex.ReagentBag },
+    bank = { BagIndex.CharacterBankTab_1, BagIndex.CharacterBankTab_9 },
+    warband = { BagIndex.AccountBankTab_1, BagIndex.AccountBankTab_9 },
+}
 
 -- Fields of an item string that differ between copies of the same item:
 -- (counting from the item ID) the unique ID, the level it was looted at and
@@ -82,22 +43,22 @@ end
 -- count } }, used, total } with the same item in several slots counted once.
 local function Read(where)
     local items, byKey, used, total = {}, {}, 0, 0
-    for _, container in ipairs(Containers()) do
-        if container.where == where then
-            local slots = Num(Call(Container.GetContainerNumSlots, container.id)) or 0
-            total = total + slots
-            for slot = 1, slots do
-                local info = Call(Container.GetContainerItemInfo, container.id, slot)
-                local link = type(info) == "table" and Text(info.hyperlink)
-                if link then
-                    used = used + 1
-                    local count, key = Num(info.stackCount) or 1, SameItemKey(link)
-                    if byKey[key] then
-                        byKey[key].count = byKey[key].count + count
-                    else
-                        byKey[key] = { link = link, count = count }
-                        items[#items + 1] = byKey[key]
-                    end
+    local first, last = unpack(CONTAINERS[where])
+    for id = first, last do
+        local slots = Num(Call(C_Container.GetContainerNumSlots, id)) or 0
+        local space = id ~= BagIndex.Keyring and 1 or 0
+        total = total + slots * space
+        for slot = 1, slots do
+            local info = Call(C_Container.GetContainerItemInfo, id, slot)
+            local link = type(info) == "table" and Text(info.hyperlink)
+            if link then
+                used = used + space
+                local count, key = Num(info.stackCount) or 1, SameItemKey(link)
+                if byKey[key] then
+                    byKey[key].count = byKey[key].count + count
+                else
+                    byKey[key] = { link = link, count = count }
+                    items[#items + 1] = byKey[key]
                 end
             end
         end
@@ -122,8 +83,9 @@ local function RecordBank()
     local saved = ns.Saved("bank")
     if bank.total > 0 and saved then
         bank.at = at
-        local first = not saved[ns.CharacterKey()]
-        saved[ns.CharacterKey()] = bank
+        local key = ns.CharacterKey()
+        local first = not saved[key]
+        saved[key] = bank
         if first then
             ns.Print("recorded your bank - /chardata inventory to copy it.")
         end
@@ -146,39 +108,30 @@ local function BankChanged()
     end)
 end
 
-local function SetBankOpen(open)
-    bankOpen = open
-    BankChanged()
-end
+-- The interaction types that open the bank window.
+local Interaction = Enum.PlayerInteractionType
+local BANKERS = { [Interaction.Banker] = true, [Interaction.CharacterBanker] = true, [Interaction.AccountBanker] = true }
 
--- Older clients announce the bank with their own events, newer ones through
--- the interaction manager; whichever this client has is used.
-local banker = Enum and type(Enum.PlayerInteractionType) == "table" and Enum.PlayerInteractionType.Banker
 local HANDLERS = {
-    BANKFRAME_OPENED = function()
-        SetBankOpen(true)
-    end,
-    BANKFRAME_CLOSED = function()
-        SetBankOpen(false)
-    end,
     PLAYER_INTERACTION_MANAGER_FRAME_SHOW = function(kind)
-        if banker and Plain(kind) == banker then
-            SetBankOpen(true)
+        if BANKERS[Plain(kind)] then
+            bankOpen = true
+            BankChanged()
         end
     end,
     PLAYER_INTERACTION_MANAGER_FRAME_HIDE = function(kind)
-        if banker and Plain(kind) == banker then
-            SetBankOpen(false)
+        if BANKERS[Plain(kind)] then
+            RecordBank()
+            bankOpen = false
         end
     end,
     PLAYERBANKSLOTS_CHANGED = BankChanged,
-    PLAYERBANKBAGSLOTS_CHANGED = BankChanged,
     BAG_UPDATE_DELAYED = BankChanged,
 }
 
 local events = CreateFrame("Frame")
 for event in pairs(HANDLERS) do
-    pcall(events.RegisterEvent, events, event) -- an event this client lacks is skipped
+    events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event, ...)
     HANDLERS[event](...)
@@ -204,7 +157,7 @@ local function Items(out, contents)
             name = name or ns.LinkName(item.link),
             text = ("- %s%s [%s]"):format(name or ns.LinkName(item.link),
                 item.count > 1 and (" x" .. item.count) or "", table.concat(facts, ", ")),
-            tooltip = ns.TooltipLines("Hyperlink", item.link),
+            tooltip = ns.TooltipLines(C_TooltipInfo.GetHyperlink, item.link),
         }
     end
     local names = {}

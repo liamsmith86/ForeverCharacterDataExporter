@@ -2,7 +2,7 @@
 ## Title: |cff66ccffForever|r Character Data Exporter
 ## Notes: /chardata - gear, stats, talents and skills. /chardata recipes - known recipes. /chardata inventory - bags and bank.
 ## Author: Liam
-## Version: 1.2.1
+## Version: 1.3.0
 ## SavedVariables: ForeverCharacterDataExporterDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## Category: Equipment

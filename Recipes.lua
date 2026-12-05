@@ -22,7 +22,7 @@ end
 -- C_TradeSkillUI when your own profession window is open and loaded.
 local function OpenProfession()
     local ui = C_TradeSkillUI
-    if not (ui and Call(ui.IsTradeSkillReady)) then
+    if not Call(ui.IsTradeSkillReady) then
         return nil
     end
     if Call(ui.IsTradeSkillLinked) or Call(ui.IsTradeSkillGuild) or Call(ui.IsNPCCrafting) then
@@ -70,7 +70,7 @@ local function Capture()
         local recipe = type(info) == "table" and Text(info.name)
         if recipe and Plain(info.learned) and not Plain(info.isRecraft) and not Plain(info.isSalvageRecipe) then
             local description = Text(Call(ui.GetRecipeDescription, recipeID, {}, nil))
-                or Text(Call(C_Spell and C_Spell.GetSpellDescription, recipeID))
+                or Text(Call(C_Spell.GetSpellDescription, recipeID))
             if not description then
                 missing = missing + 1
             end
@@ -88,7 +88,7 @@ local function Capture()
     local before = store[name]
     store[name] = { rank = rank, maxRank = maxRank, at = Text(Call(date, "%Y-%m-%d %H:%M")), recipes = list }
     if not before or #before.recipes ~= #list then
-        ns.Print(("recorded %d %s recipes - /chardata recipes to copy them."):format(#list, name))
+        ns.Print(("recorded %s - /chardata recipes to copy."):format(ns.Count(#list, name .. " recipe")))
     end
     return missing
 end
@@ -117,7 +117,7 @@ end
 local events = CreateFrame("Frame")
 for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED",
     "TRADE_SKILL_CLOSE" }) do
-    pcall(events.RegisterEvent, events, event) -- an event this client lacks is skipped
+    events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event)
     if event == "TRADE_SKILL_CLOSE" then
@@ -146,9 +146,9 @@ local function Known(out)
     for _, name in ipairs(names) do
         local profession = store[name]
         out[#out + 1] = ""
-        out[#out + 1] = ("%s%s - %d recipes known (recorded %s)"):format(name,
+        out[#out + 1] = ("%s%s - %s known (recorded %s)"):format(name,
             profession.rank and profession.maxRank and (" %d/%d"):format(profession.rank, profession.maxRank) or "",
-            #profession.recipes, profession.at or "?")
+            ns.Count(#profession.recipes, "recipe"), profession.at or "?")
         local recipes = profession.recipes
         table.sort(recipes, function(a, b)
             if a.category ~= b.category then
@@ -170,11 +170,10 @@ end
 
 -- The recipe export: the text, and 0 things still loading.
 function ns.ExportRecipes()
-    local text = ns.Compose({
+    return ns.Compose({
         { "CHARACTER", function(out)
             out[#out + 1] = ns.Who()
         end },
         { "KNOWN RECIPES", Known },
     })
-    return text, 0
 end
