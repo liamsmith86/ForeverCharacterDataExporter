@@ -7,19 +7,29 @@ local Window = {}
 ns.Window = Window
 
 local NAME = "ForeverCharacterDataExporterFrame"
-local RETRY, MAX_TRIES = 0.5, 10 -- items not yet loaded are read again
+local RETRY, MAX_TRIES = 0.5, 10 -- items and spells not yet loaded are read again
 
 -- Addons can't use CopyToClipboard.
 local COPY_HINT = ("Press %s to copy."):format(ns.Call(IsMacClient) and "Cmd+C" or "Ctrl+C")
 
--- In the order of their tabs.
+-- In the order of their tabs. export returns the text and how many of
+-- noun are still loading.
 local MODES = {
     {
-        key = "gear",
-        tab = "Gear",
+        key = "character",
+        tab = "Character",
         title = "Character export",
         hint = "Character, talents, stats, gear and skills.",
-        export = ns.Export,
+        export = ns.ExportCharacter,
+        noun = "item",
+    },
+    {
+        key = "spells",
+        tab = "Spells",
+        title = "Spell export",
+        hint = "Learned spells.",
+        export = ns.ExportSpells,
+        noun = "spell",
     },
     {
         key = "recipes",
@@ -27,6 +37,7 @@ local MODES = {
         title = "Recipe export",
         hint = "Known recipes.",
         export = ns.ExportRecipes,
+        noun = "recipe",
     },
     {
         key = "inventory",
@@ -34,6 +45,7 @@ local MODES = {
         title = "Inventory export",
         hint = "Bags and last recorded bank snapshot.",
         export = ns.ExportInventory,
+        noun = "item",
     },
 }
 for i, spec in ipairs(MODES) do
@@ -164,7 +176,8 @@ function Window:Refresh(retry)
     if not retry then
         tries = 0
     end
-    local text, loading = MODES[self.mode].export()
+    local spec = MODES[self.mode]
+    local text, loading = spec.export()
     local changed = text ~= self.text
     if changed then
         self.text = text
@@ -183,7 +196,7 @@ function Window:Refresh(retry)
 
     local status = ("%d lines, %d characters."):format(select(2, text:gsub("\n", "")) + 1, ns.Call(strlenutf8, text) or #text)
     if loading > 0 then
-        status = status .. (" %s still loading..."):format(ns.Count(loading, "item"))
+        status = status .. (" %s still loading..."):format(ns.Count(loading, spec.noun))
         if not retryPending and tries < MAX_TRIES then
             tries, retryPending = tries + 1, true
             C_Timer.After(RETRY, function()
@@ -195,12 +208,12 @@ function Window:Refresh(retry)
     self.status:SetText(status)
 end
 
--- mode: "gear", "recipes" or "inventory".
+-- mode: "character", "spells", "recipes" or "inventory".
 function Window:Open(mode)
     if not self.frame then
         self:Build()
     end
-    self.mode = MODES[mode] and mode or "gear"
+    self.mode = MODES[mode] and mode or "character"
     local spec = MODES[self.mode]
     self.frame:SetTitle(spec.title)
     self.hint:SetText(spec.hint .. " " .. COPY_HINT)

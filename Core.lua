@@ -51,10 +51,11 @@ function ns.Text(value)
     return type(value) == "string" and value ~= "" and value or nil
 end
 
--- Removes colour, link, texture and grammar escape codes; collapses spaces.
+-- Removes colour, link, texture and grammar escape codes; turns |n line
+-- breaks into spaces; collapses spaces.
 function ns.StripCodes(text)
     text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn.-:", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|A.-|a", "")
-        :gsub("|H.-|h(.-)|h", "%1"):gsub("|4[^:]*:([^;]*);", "%1")
+        :gsub("|H.-|h(.-)|h", "%1"):gsub("|4[^:]*:([^;]*);", "%1"):gsub("|n", " ")
     return (text:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " "))
 end
 
@@ -111,15 +112,16 @@ frame:SetScript("OnEvent", function()
 end)
 
 local ALIASES = {
-    [""] = "gear", gear = "gear", recipes = "recipes", recipe = "recipes",
-    inventory = "inventory", inv = "inventory", bags = "inventory", bank = "inventory",
+    [""] = "character", character = "character", gear = "character", spells = "spells", spell = "spells",
+    recipes = "recipes", recipe = "recipes", inventory = "inventory", inv = "inventory", bags = "inventory",
+    bank = "inventory",
 }
 
 SLASH_FOREVERCHARACTERDATAEXPORTER1 = "/chardata"
 SlashCmdList.FOREVERCHARACTERDATAEXPORTER = function(msg)
     local mode = ALIASES[(msg or ""):lower():match("^%s*(.-)%s*$")]
     if not mode then
-        ns.Print("/chardata - gear, stats, talents and skills. /chardata recipes - known recipes. /chardata inventory - bags and bank.")
+        ns.Print("/chardata - character, talents, stats, gear and skills. /chardata spells - learned spells. /chardata recipes - known recipes. /chardata inventory - bags and bank.")
         return
     end
     local ok, err = pcall(ns.Window.Open, ns.Window, mode)
