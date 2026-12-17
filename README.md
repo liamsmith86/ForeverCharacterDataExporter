@@ -11,16 +11,18 @@ Exports your WoW Forever character as plain text.
 - **Character:** name, level, race, class, talents and character sheet stats
 - **Gear:** equipped items with stats and enchants
 - **Skills:** weapon, profession and secondary skills
+- **Spells:** your learned spells with their tooltips, highest rank of each
 - **Recipes:** your recipes for each profession
 - **Inventory:** everything in your bags and bank
 
 ## Commands
 
 - `/chardata` shows your character, talents, stats, gear and skills
+- `/chardata spells` shows your learned spells
 - `/chardata recipes` shows your known recipes
 - `/chardata inventory` shows your bags and bank
 
-Press Ctrl+C (Cmd+C on a Mac) to copy the export. The **Gear**, **Recipes** and **Inventory** tabs switch between exports.
+Press Ctrl+C (Cmd+C on a Mac) to copy the export. The **Character**, **Spells**, **Recipes** and **Inventory** tabs switch between exports.
 
 ## Install
 

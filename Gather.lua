@@ -32,7 +32,8 @@ local function Character(out)
     out[#out + 1] = ns.Who()
 
     local xp, xpMax = Num(Call(UnitXP, "player")), Num(Call(UnitXPMax, "player"))
-    if xp and xpMax and xpMax > 0 then
+    local level, maxLevel = Num(Call(UnitLevel, "player")), Num(Call(GetMaxLevelForPlayerExpansion))
+    if xp and xpMax and xpMax > 0 and not (level and maxLevel and level >= maxLevel) then
         local rested = Num(Call(GetXPExhaustion))
         out[#out + 1] = ("XP: %d / %d (%.0f%%)%s"):format(xp, xpMax, xp / xpMax * 100,
             rested and rested > 0 and (", rested " .. rested) or "")
@@ -434,7 +435,7 @@ end
 local SECTIONS = {
     { "CHARACTER", Character },
     { "TALENTS", Talents },
-    { "STATS (character sheet, with current buffs)", Stats },
+    { "STATS (including buffs)", Stats },
     { "EQUIPPED GEAR", Gear },
     { "SKILLS", Skills },
 }
@@ -461,7 +462,7 @@ function ns.Compose(sections)
     return table.concat(out, "\n"), loading
 end
 
--- The gear export: the text and how many worn items are still loading.
-function ns.Export()
+-- The character export: the text and how many worn items are still loading.
+function ns.ExportCharacter()
     return ns.Compose(SECTIONS)
 end

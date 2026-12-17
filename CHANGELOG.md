@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- `/chardata spells` exports your learned spells with their tooltips, highest rank of each
+- The Gear tab is now called Character
+- The XP line is left out at the level cap
+- Line breaks in tooltips no longer split a line in the export
+
 ## 1.3.0
 
 - The window uses the game's own panel style, with tabs
